@@ -35,7 +35,20 @@ async function run() {
       res.send(result);
     });
 
-    
+    app.get("/challenges/:id", async(req, res) => {
+      const id = req.params.id;
+      const query = { _id:  id };
+      const result = await Challenges.findOne(query);
+      res.send(result);
+    });
+
+    app.post("/challenges", async (req, res) => {
+        const newChallenge = req.body;
+        const result = await Challenges.insertOne(newChallenge);
+        res.send(result);
+    });
+
+
 
 
     // Send a ping to confirm a successful connection
