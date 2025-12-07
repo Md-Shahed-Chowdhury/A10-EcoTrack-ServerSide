@@ -9,7 +9,7 @@ app.use(express.json());
 app.use(cors());
 //mongodb client setup
 
-const { MongoClient, ServerApiVersion } = require("mongodb");
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const uri = `mongodb+srv://Md-Shahed-Chowdhury:${process.env.DB_PASS}@cluster0.9y5oe7g.mongodb.net/?appName=Cluster0`;
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
@@ -27,6 +27,8 @@ async function run() {
     await client.connect();
     const database = client.db("EcoTrack");
     const Challenges = database.collection("Challenges");
+    const Tips = database.collection("Tips");
+    const Events = database.collection("Events");
 
     //challenge
     app.get("/challenges", async(req, res) => {
@@ -37,7 +39,7 @@ async function run() {
 
     app.get("/challenges/:id", async(req, res) => {
       const id = req.params.id;
-      const query = { _id:  id };
+      const query = { _id:  new ObjectId(id) };
       const result = await Challenges.findOne(query);
       res.send(result);
     });
@@ -45,6 +47,20 @@ async function run() {
     app.post("/challenges", async (req, res) => {
         const newChallenge = req.body;
         const result = await Challenges.insertOne(newChallenge);
+        res.send(result);
+    });
+
+    //tips
+    app.get("/tips", async(req, res) => {
+        const cursor = Tips.find();
+        const result =await cursor.toArray();
+        res.send(result);
+    });
+
+    //events
+    app.get('/events', async(req, res) => {
+        const cursor = Events.find();
+        const result = await cursor.toArray();
         res.send(result);
     });
 
