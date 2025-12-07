@@ -29,6 +29,7 @@ async function run() {
     const Challenges = database.collection("Challenges");
     const Tips = database.collection("Tips");
     const Events = database.collection("Events");
+    const UserChallenge = database.collection("UserChallenge");
 
     //challenge
     app.get("/challenges", async(req, res) => {
@@ -49,6 +50,39 @@ async function run() {
         const result = await Challenges.insertOne(newChallenge);
         res.send(result);
     });
+
+    //challenge join
+    app.post("/challenge/join/:id",async(req,res)=>{
+        const id = req.params.id;
+        const email = req.headers.authorization.split(" ")[1];
+        const userChallenge = {
+          userId : email,
+          challengeId:id,
+          status:"Not Started",
+          progress:0,
+          joinDate: new Date().toISOString().split("T")[0]
+
+        }
+        const result = await UserChallenge.insertOne(userChallenge);
+        res.send(result);
+    })
+    //my challenges
+    app.get("/mychallenges", async(req, res) => {
+        const email = req.headers.authorization.split(" ")[1];
+        console.log(email);
+        const query = { createdBy: email };
+        const cursor = Challenges.find(query);
+      const result =await cursor.toArray();
+      res.send(result);
+    });
+    //my challenge delete
+  app.delete('/challenges/:id',async(req,res)=>{
+    const id = req.params.id;
+    const query = {_id: new ObjectId(id)}
+    const result = await Challenges.deleteOne(query);
+    res.send(result);
+  });
+        
 
     //tips
     app.get("/tips", async(req, res) => {
