@@ -32,74 +32,127 @@ async function run() {
     const UserChallenge = database.collection("UserChallenge");
 
     //challenge
-    app.get("/challenges", async(req, res) => {
+    app.get("/challenges", async (req, res) => {
       const cursor = Challenges.find();
-      const result =await cursor.toArray();
+      const result = await cursor.toArray();
       res.send(result);
     });
 
-    app.get("/challenges/:id", async(req, res) => {
+    app.get("/challenges/:id", async (req, res) => {
       const id = req.params.id;
-      const query = { _id:  new ObjectId(id) };
+      const query = { _id: new ObjectId(id) };
       const result = await Challenges.findOne(query);
       res.send(result);
     });
 
+    app.patch("/challenges/:id", async (req, res) => {
+      const id = req.params.id;
+      const participant = req.body.participants;
+      const query = { _id: new ObjectId(id) };
+
+      const update = {
+        $set: {
+          participants: participant + 1,
+        },
+      };
+
+      const options = {};
+
+      const result = await Challenges.updateOne(query, update, options);
+
+      res.send(result);
+    });
+
     app.post("/challenges", async (req, res) => {
-        const newChallenge = req.body;
-        const result = await Challenges.insertOne(newChallenge);
-        res.send(result);
+      const newChallenge = req.body;
+      const result = await Challenges.insertOne(newChallenge);
+      res.send(result);
     });
 
     //challenge join
-    app.post("/challenge/join/:id",async(req,res)=>{
-        const id = req.params.id;
-        const email = req.headers.authorization.split(" ")[1];
-        const userChallenge = {
-          userId : email,
-          challengeId:id,
-          status:"Not Started",
-          progress:0,
-          joinDate: new Date().toISOString().split("T")[0]
-
-        }
-        const result = await UserChallenge.insertOne(userChallenge);
-        res.send(result);
-    })
+    app.post("/challenge/join/:id", async (req, res) => {
+      const id = req.params.id;
+      const email = req.headers.authorization.split(" ")[1];
+      const userChallenge = {
+        userId: email,
+        challengeId: id,
+        status: "Not Started",
+        progress: 0,
+        joinDate: new Date().toISOString().split("T")[0],
+      };
+      const result = await UserChallenge.insertOne(userChallenge);
+      res.send(result);
+    });
     //my challenges
-    app.get("/mychallenges", async(req, res) => {
-        const email = req.headers.authorization.split(" ")[1];
-        console.log(email);
-        const query = { createdBy: email };
-        const cursor = Challenges.find(query);
-      const result =await cursor.toArray();
+    app.get("/mychallenges", async (req, res) => {
+      const email = req.headers.authorization.split(" ")[1];
+      console.log(email);
+      const query = { createdBy: email };
+      const cursor = Challenges.find(query);
+      const result = await cursor.toArray();
       res.send(result);
     });
     //my challenge delete
-  app.delete('/challenges/:id',async(req,res)=>{
-    const id = req.params.id;
-    const query = {_id: new ObjectId(id)}
-    const result = await Challenges.deleteOne(query);
-    res.send(result);
-  });
-        
+    app.delete("/challenges/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await Challenges.deleteOne(query);
+      res.send(result);
+    });
+
+    //my activities
+    app.get("/my-activities", async (req, res) => {
+      const email = req.headers.authorization.split(" ")[1];
+
+      const result = await UserChallenge.aggregate([
+        {
+          $match: { userId: email },
+        },
+        {
+          $lookup: {
+            from: "Challenges",
+            let: { challengeId: { $toObjectId: "$challengeId" } },
+            pipeline: [
+              {
+                $match: {
+                  $expr: { $eq: ["$_id", "$$challengeId"] },
+                },
+              },
+            ],
+            as: "challengeInfo",
+          },
+        },
+        {
+          $unwind: "$challengeInfo",
+        },
+        {
+          $project: {
+            _id: 1,
+            userId: 1,
+            status: 1,
+            progress: 1,
+            joinDate: 1,
+            challenge: "$challengeInfo",
+          },
+        },
+      ]).toArray();
+
+      res.send(result);
+    });
 
     //tips
-    app.get("/tips", async(req, res) => {
-        const cursor = Tips.find();
-        const result =await cursor.toArray();
-        res.send(result);
+    app.get("/tips", async (req, res) => {
+      const cursor = Tips.find();
+      const result = await cursor.toArray();
+      res.send(result);
     });
 
     //events
-    app.get('/events', async(req, res) => {
-        const cursor = Events.find();
-        const result = await cursor.toArray();
-        res.send(result);
+    app.get("/events", async (req, res) => {
+      const cursor = Events.find();
+      const result = await cursor.toArray();
+      res.send(result);
     });
-
-
-
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
