@@ -62,6 +62,21 @@ async function run() {
 
       res.send(result);
     });
+    app.patch("/my-challenges/:id", async (req, res) => {
+      const id = req.params.id;
+      const updated = req.body;
+      const query = { _id: new ObjectId(id) };
+
+      const update = {
+        $set: updated,
+      };
+
+      const options = {};
+
+      const result = await Challenges.updateOne(query, update, options);
+
+      res.send(result);
+    });
 
     app.post("/challenges", async (req, res) => {
       const newChallenge = req.body;
