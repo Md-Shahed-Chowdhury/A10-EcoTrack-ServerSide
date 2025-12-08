@@ -140,6 +140,65 @@ async function run() {
       res.send(result);
     });
 
+
+    //my activities:id
+    app.get("/my-activities/:id", async (req, res) => {
+      const email = req.headers.authorization.split(" ")[1];
+      const id = req.params.id;
+      const result = await UserChallenge.aggregate([
+        {
+          $match: { userId: email, _id: new ObjectId(id) },
+        },
+        {
+          $lookup: {
+            from: "Challenges",
+            let: { challengeId: { $toObjectId: "$challengeId" } },
+            pipeline: [
+              {
+                $match: {
+                  $expr: { $eq: ["$_id", "$$challengeId"] },
+                },
+              },
+            ],
+            as: "challengeInfo",
+          },
+        },
+        {
+          $unwind: "$challengeInfo",
+        },
+        {
+          $project: {
+            _id: 1,
+            userId: 1,
+            status: 1,
+            progress: 1,
+            joinDate: 1,
+            challenge: "$challengeInfo",
+          },
+        },
+      ]).toArray();
+
+      res.send(result);
+    });
+ 
+    app.patch("/my-activities/:id", async (req, res) => {
+      const id = req.params.id;
+      const updatedStatus = req.body.status;
+      const query = { _id: new ObjectId(id) };
+
+      const update = {
+        $set: {
+          status: updatedStatus,
+        },
+      };
+
+      const options = {};
+
+      const result = await UserChallenge.updateOne(query, update, options);
+
+      res.send(result);
+    });
+
     //tips
     app.get("/tips", async (req, res) => {
       const cursor = Tips.find();
